@@ -2459,7 +2459,16 @@ function closePanels() {
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closePanels));
 function togglePanel(name) { if (S.panel === name) closePanels(); else openPanel(name); }
 function updateDock() {
-  dock.querySelectorAll('.dbtn').forEach(b => b.classList.toggle('on', b.dataset.shape === S.shape.id));
+  dock.querySelectorAll('.dbtn').forEach(b => {
+    const on = b.dataset.shape === S.shape.id;
+    b.classList.toggle('on', on);
+    // while a picture is on screen, its button offers to replace it
+    if (b.dataset.shape === 'photo') {
+      const replace = on && !!S.photoCanvas;
+      b.querySelector('span').textContent = replace ? '换照片' : '照片';
+      b.title = replace ? '换一张照片' : '照片';
+    }
+  });
 }
 function buildDock() {
   dock.innerHTML = '';
@@ -2475,7 +2484,7 @@ function buildDock() {
 }
 function selectShape(e) {
   if (!S.started) return;
-  if (e.dynamic === 'photo' && !S.photoCanvas) { $('#filePhoto').click(); return; }
+  if (e.dynamic === 'photo' && (!S.photoCanvas || S.shape === e)) { $('#filePhoto').click(); return; }   // no picture yet, or the picture is already showing: pick one
   if (e.dynamic === 'text') { openPanel('wish'); $('#wishInput').focus(); if (!e.tex) return; }
   setAutoShow(false);
   morphTo(e.id, e === S.shape && S.morph >= 1 ? { force: true } : undefined);   // picking the current shape again scatters and reforms it
@@ -2672,7 +2681,7 @@ function wireUI() {
   $('#btnPhoto').addEventListener('click', () => $('#filePhoto').click());
   $('#filePhoto').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0];
-    if (f) loadPhoto(f).then(ok => { if (ok) { setAutoShow(false); closePanels(); morphTo('photo'); toast('照片已化作星尘'); } });
+    if (f) loadPhoto(f).then(ok => { if (ok) { setAutoShow(false); closePanels(); morphTo('photo'); toast('照片已化作星尘 · 想换一张，再点「照片」'); } });
     e.target.value = '';
   });
   $('#btnShare').addEventListener('click', async () => {
@@ -2689,7 +2698,7 @@ function wireUI() {
   window.addEventListener('drop', e => {
     e.preventDefault(); dragDepth = 0; $('#drop').classList.remove('show');
     const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-    if (f && /^image\//.test(f.type)) loadPhoto(f).then(ok => { if (ok) { setAutoShow(false); morphTo('photo'); toast('照片已化作星尘'); } });
+    if (f && /^image\//.test(f.type)) loadPhoto(f).then(ok => { if (ok) { setAutoShow(false); morphTo('photo'); toast('照片已化作星尘 · 想换一张，再点「照片」'); } });
   });
   window.addEventListener('keydown', e => {
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
